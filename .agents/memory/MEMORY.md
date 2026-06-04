@@ -1,0 +1,1 @@
+- [Orval schemas config](orval-schemas-conflict.md) — removing `schemas` from zod orval config prevents duplicate export names between Zod schemas and TS types.
