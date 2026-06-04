@@ -2,21 +2,47 @@ openapi: 3.1.0
 info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 1.0.0
+  description: IntelliCare Healthcare Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: patients
+    description: Patient management
+  - name: doctors
+    description: Doctor management
+  - name: ambulances
+    description: Ambulance management
+  - name: hospitals
+    description: Hospital directory
+  - name: appointments
+    description: Appointment booking
+  - name: symptoms
+    description: AI symptom triage
+  - name: prescriptions
+    description: Digital prescriptions
+  - name: reports
+    description: Medical reports
+  - name: emergency
+    description: Emergency assistance
+  - name: blood
+    description: Blood network
+  - name: followup
+    description: Follow-up care
+  - name: ai
+    description: AI features (speech-to-text, translation, triage)
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +50,2544 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── PATIENTS ───────────────────────────────────────────────
+  /patients:
+    get:
+      operationId: listPatients
+      tags: [patients]
+      summary: List patients (doctor/admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: bloodGroup
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of patients
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientListResponse"
+
+  /patients/me:
+    get:
+      operationId: getMyPatientProfile
+      tags: [patients]
+      summary: Get own patient profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Patient profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientProfile"
+        "404":
+          description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateMyPatientProfile
+      tags: [patients]
+      summary: Create or update own patient profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePatientBody"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientProfile"
+
+  /patients/{id}:
+    get:
+      operationId: getPatient
+      tags: [patients]
+      summary: Get a patient by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Patient profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── DOCTORS ────────────────────────────────────────────────
+  /doctors:
+    get:
+      operationId: listDoctors
+      tags: [doctors]
+      summary: List / search doctors
+      parameters:
+        - name: specialization
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: language
+          in: query
+          schema:
+            type: string
+        - name: available
+          in: query
+          schema:
+            type: boolean
+        - name: availableOnline
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of doctors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorListResponse"
+
+  /doctors/me:
+    get:
+      operationId: getMyDoctorProfile
+      tags: [doctors]
+      summary: Get own doctor profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Doctor profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+        "404":
+          description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateMyDoctorProfile
+      tags: [doctors]
+      summary: Create or update own doctor profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDoctorBody"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+
+  /doctors/{id}:
+    get:
+      operationId: getDoctor
+      tags: [doctors]
+      summary: Get a doctor by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Doctor profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /doctors/specializations:
+    get:
+      operationId: listSpecializations
+      tags: [doctors]
+      summary: List all distinct doctor specializations
+      responses:
+        "200":
+          description: Specializations list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpecializationsResponse"
+
+  # ─── AMBULANCES ─────────────────────────────────────────────
+  /ambulances:
+    get:
+      operationId: listAmbulances
+      tags: [ambulances]
+      summary: List ambulances
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of ambulances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AmbulanceListResponse"
+
+  /ambulances/me:
+    get:
+      operationId: getMyAmbulanceProfile
+      tags: [ambulances]
+      summary: Get own ambulance profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Ambulance profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AmbulanceProfile"
+    put:
+      operationId: updateMyAmbulanceProfile
+      tags: [ambulances]
+      summary: Create or update own ambulance profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAmbulanceBody"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AmbulanceProfile"
+
+  /ambulances/nearest:
+    get:
+      operationId: getNearestAmbulances
+      tags: [ambulances]
+      summary: Get nearest available ambulances
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+      responses:
+        "200":
+          description: Nearest ambulances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AmbulanceListResponse"
+
+  /ambulances/{id}/location:
+    put:
+      operationId: updateAmbulanceLocation
+      tags: [ambulances]
+      summary: Update ambulance GPS location (ambulance driver only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationBody"
+      responses:
+        "200":
+          description: Location updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AmbulanceProfile"
+
+  /ambulances/{id}/status:
+    put:
+      operationId: updateAmbulanceStatus
+      tags: [ambulances]
+      summary: Update ambulance status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AmbulanceStatusBody"
+      responses:
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AmbulanceProfile"
+
+  # ─── HOSPITALS ──────────────────────────────────────────────
+  /hospitals:
+    get:
+      operationId: listHospitals
+      tags: [hospitals]
+      summary: List hospitals
+      parameters:
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: specialty
+          in: query
+          schema:
+            type: string
+        - name: hasEmergency
+          in: query
+          schema:
+            type: boolean
+        - name: hasBloodBank
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of hospitals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalListResponse"
+    post:
+      operationId: createHospital
+      tags: [hospitals]
+      summary: Add a hospital (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHospitalBody"
+      responses:
+        "201":
+          description: Hospital created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalProfile"
+
+  /hospitals/nearest:
+    get:
+      operationId: getNearestHospitals
+      tags: [hospitals]
+      summary: Get nearest hospitals by GPS
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+        - name: hasEmergency
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Nearest hospitals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalListResponse"
+
+  /hospitals/{id}:
+    get:
+      operationId: getHospital
+      tags: [hospitals]
+      summary: Get a hospital by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hospital details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── APPOINTMENTS ───────────────────────────────────────────
+  /appointments:
+    get:
+      operationId: listAppointments
+      tags: [appointments]
+      summary: List appointments for current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: to
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of appointments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentListResponse"
+    post:
+      operationId: createAppointment
+      tags: [appointments]
+      summary: Book an appointment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAppointmentBody"
+      responses:
+        "201":
+          description: Appointment booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDetail"
+
+  /appointments/{id}:
+    get:
+      operationId: getAppointment
+      tags: [appointments]
+      summary: Get an appointment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Appointment details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateAppointment
+      tags: [appointments]
+      summary: Update appointment (status, notes)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAppointmentBody"
+      responses:
+        "200":
+          description: Updated appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDetail"
+    delete:
+      operationId: deleteAppointment
+      tags: [appointments]
+      summary: Cancel an appointment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Cancelled
+
+  # ─── SYMPTOMS / AI TRIAGE ────────────────────────────────────
+  /symptoms/analyze:
+    post:
+      operationId: analyzeSymptoms
+      tags: [symptoms]
+      summary: AI symptom triage — immediate steps + doctor recommendations
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SymptomAnalysisBody"
+      responses:
+        "200":
+          description: Triage result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymptomAnalysisResponse"
+
+  /symptoms/history:
+    get:
+      operationId: listSymptomHistory
+      tags: [symptoms]
+      summary: Get symptom check history
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Symptom history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymptomHistoryResponse"
+
+  /symptoms/{id}:
+    get:
+      operationId: getSymptomCheck
+      tags: [symptoms]
+      summary: Get a specific symptom check
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Symptom check detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymptomCheck"
+
+  # ─── PRESCRIPTIONS ──────────────────────────────────────────
+  /prescriptions:
+    get:
+      operationId: listPrescriptions
+      tags: [prescriptions]
+      summary: List prescriptions for current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Prescriptions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrescriptionListResponse"
+    post:
+      operationId: createPrescription
+      tags: [prescriptions]
+      summary: Create a prescription (doctor only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePrescriptionBody"
+      responses:
+        "201":
+          description: Prescription created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrescriptionDetail"
+
+  /prescriptions/{id}:
+    get:
+      operationId: getPrescription
+      tags: [prescriptions]
+      summary: Get a prescription
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Prescription details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrescriptionDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── MEDICAL REPORTS ─────────────────────────────────────────
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List medical reports
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: patientId
+          in: query
+          schema:
+            type: integer
+        - name: type
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reports list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportListResponse"
+    post:
+      operationId: createReport
+      tags: [reports]
+      summary: Upload a medical report (metadata; file upload via multipart)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportBody"
+      responses:
+        "201":
+          description: Report created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportDetail"
+
+  /reports/{id}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get a medical report
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteReport
+      tags: [reports]
+      summary: Delete a medical report
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /reports/{id}/analyze:
+    post:
+      operationId: analyzeReport
+      tags: [reports]
+      summary: AI analysis of a medical report
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportAnalysisResponse"
+
+  # ─── EMERGENCY ──────────────────────────────────────────────
+  /emergency:
+    post:
+      operationId: triggerEmergency
+      tags: [emergency]
+      summary: Trigger an emergency — finds nearest available ambulance
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TriggerEmergencyBody"
+      responses:
+        "201":
+          description: Emergency created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyDetail"
+
+  /emergency/history:
+    get:
+      operationId: listEmergencyHistory
+      tags: [emergency]
+      summary: Get emergency request history
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Emergency history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyListResponse"
+
+  /emergency/{id}:
+    get:
+      operationId: getEmergency
+      tags: [emergency]
+      summary: Get emergency status + ambulance live location
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Emergency details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /emergency/{id}/status:
+    put:
+      operationId: updateEmergencyStatus
+      tags: [emergency]
+      summary: Update emergency status (ambulance driver)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmergencyStatusBody"
+      responses:
+        "200":
+          description: Updated emergency
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyDetail"
+
+  # ─── BLOOD NETWORK ──────────────────────────────────────────
+  /blood/requests:
+    get:
+      operationId: listBloodRequests
+      tags: [blood]
+      summary: List blood requests
+      parameters:
+        - name: bloodGroup
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: urgency
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Blood requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BloodRequestListResponse"
+    post:
+      operationId: createBloodRequest
+      tags: [blood]
+      summary: Create a blood request
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBloodRequestBody"
+      responses:
+        "201":
+          description: Blood request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BloodRequestDetail"
+
+  /blood/requests/{id}:
+    get:
+      operationId: getBloodRequest
+      tags: [blood]
+      summary: Get a blood request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Blood request details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BloodRequestDetail"
+    put:
+      operationId: updateBloodRequest
+      tags: [blood]
+      summary: Update blood request status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBloodRequestBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BloodRequestDetail"
+
+  /blood/donors:
+    get:
+      operationId: listBloodDonors
+      tags: [blood]
+      summary: List blood donors
+      parameters:
+        - name: bloodGroup
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: available
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Donors list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BloodDonorListResponse"
+    post:
+      operationId: registerBloodDonor
+      tags: [blood]
+      summary: Register as blood donor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDonorBody"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BloodDonorDetail"
+
+  /blood/donors/me:
+    put:
+      operationId: updateMyDonorProfile
+      tags: [blood]
+      summary: Update own donor profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDonorBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BloodDonorDetail"
+
+  # ─── FOLLOW-UP CARE ─────────────────────────────────────────
+  /followup:
+    get:
+      operationId: listFollowUps
+      tags: [followup]
+      summary: List follow-up care schedules
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: completed
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Follow-up list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowUpListResponse"
+    post:
+      operationId: createFollowUp
+      tags: [followup]
+      summary: Create a follow-up schedule (doctor only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFollowUpBody"
+      responses:
+        "201":
+          description: Follow-up created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowUpDetail"
+
+  /followup/{id}:
+    get:
+      operationId: getFollowUp
+      tags: [followup]
+      summary: Get a follow-up record
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Follow-up details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowUpDetail"
+    put:
+      operationId: updateFollowUp
+      tags: [followup]
+      summary: Update follow-up (mark complete, add notes)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFollowUpBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowUpDetail"
+
+  # ─── AI FEATURES ─────────────────────────────────────────────
+  /ai/translate:
+    post:
+      operationId: translateText
+      tags: [ai]
+      summary: Translate text to target language
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranslateBody"
+      responses:
+        "200":
+          description: Translation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslateResponse"
+
+  /ai/speech-to-text:
+    post:
+      operationId: speechToText
+      tags: [ai]
+      summary: Transcribe audio to text (multilingual)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpeechToTextBody"
+      responses:
+        "200":
+          description: Transcript
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeechToTextResponse"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    # ── Auth ──
+    RegisterBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        name:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [patient, doctor, ambulance]
+        preferredLanguage:
+          type: string
+          default: en
+      required: [email, password, name, role]
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required: [email, password]
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        role:
+          type: string
+        preferredLanguage:
+          type: string
+        profilePicture:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, email, name, role, preferredLanguage, createdAt]
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required: [token, user]
+
+    # ── Patient ──
+    PatientProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        dateOfBirth:
+          type: string
+          nullable: true
+        bloodGroup:
+          type: string
+          nullable: true
+        allergies:
+          type: array
+          items:
+            type: string
+          nullable: true
+        chronicConditions:
+          type: array
+          items:
+            type: string
+          nullable: true
+        currentMedications:
+          type: array
+          items:
+            type: string
+          nullable: true
+        emergencyContactName:
+          type: string
+          nullable: true
+        emergencyContactPhone:
+          type: string
+          nullable: true
+        emergencyContactRelation:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        user:
+          $ref: "#/components/schemas/UserProfile"
+        createdAt:
+          type: string
+      required: [id, userId, createdAt]
+
+    PatientListResponse:
+      type: object
+      properties:
+        patients:
+          type: array
+          items:
+            $ref: "#/components/schemas/PatientProfile"
+        total:
+          type: integer
+      required: [patients, total]
+
+    UpdatePatientBody:
+      type: object
+      properties:
+        dateOfBirth:
+          type: string
+        bloodGroup:
+          type: string
+        allergies:
+          type: array
+          items:
+            type: string
+        chronicConditions:
+          type: array
+          items:
+            type: string
+        currentMedications:
+          type: array
+          items:
+            type: string
+        emergencyContactName:
+          type: string
+        emergencyContactPhone:
+          type: string
+        emergencyContactRelation:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+
+    # ── Doctor ──
+    DoctorProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        specialization:
+          type: string
+        subSpecializations:
+          type: array
+          items:
+            type: string
+          nullable: true
+        licenseNumber:
+          type: string
+        qualifications:
+          type: array
+          items:
+            type: string
+          nullable: true
+        hospitalName:
+          type: string
+          nullable: true
+        clinicName:
+          type: string
+          nullable: true
+        clinicAddress:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        consultationFee:
+          type: number
+          nullable: true
+        languages:
+          type: array
+          items:
+            type: string
+          nullable: true
+        experienceYears:
+          type: integer
+          nullable: true
+        available:
+          type: boolean
+        availableOnline:
+          type: boolean
+        rating:
+          type: number
+          nullable: true
+        reviewCount:
+          type: integer
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        user:
+          $ref: "#/components/schemas/UserProfile"
+        createdAt:
+          type: string
+      required: [id, userId, specialization, licenseNumber, available, availableOnline, createdAt]
+
+    DoctorListResponse:
+      type: object
+      properties:
+        doctors:
+          type: array
+          items:
+            $ref: "#/components/schemas/DoctorProfile"
+        total:
+          type: integer
+      required: [doctors, total]
+
+    UpdateDoctorBody:
+      type: object
+      properties:
+        specialization:
+          type: string
+        subSpecializations:
+          type: array
+          items:
+            type: string
+        licenseNumber:
+          type: string
+        qualifications:
+          type: array
+          items:
+            type: string
+        hospitalName:
+          type: string
+        clinicName:
+          type: string
+        clinicAddress:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        consultationFee:
+          type: number
+        languages:
+          type: array
+          items:
+            type: string
+        experienceYears:
+          type: integer
+        available:
+          type: boolean
+        availableOnline:
+          type: boolean
+        bio:
+          type: string
+
+    SpecializationsResponse:
+      type: object
+      properties:
+        specializations:
+          type: array
+          items:
+            type: string
+      required: [specializations]
+
+    # ── Ambulance ──
+    AmbulanceProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        vehicleNumber:
+          type: string
+        vehicleType:
+          type: string
+        hospitalAffiliation:
+          type: string
+          nullable: true
+        driverName:
+          type: string
+        driverPhone:
+          type: string
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        status:
+          type: string
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        equipped:
+          type: array
+          items:
+            type: string
+          nullable: true
+        active:
+          type: boolean
+        lastLocationUpdate:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, userId, vehicleNumber, vehicleType, driverName, driverPhone, status, active, createdAt]
+
+    AmbulanceListResponse:
+      type: object
+      properties:
+        ambulances:
+          type: array
+          items:
+            $ref: "#/components/schemas/AmbulanceProfile"
+        total:
+          type: integer
+      required: [ambulances, total]
+
+    UpdateAmbulanceBody:
+      type: object
+      properties:
+        vehicleNumber:
+          type: string
+        vehicleType:
+          type: string
+        hospitalAffiliation:
+          type: string
+        driverName:
+          type: string
+        driverPhone:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        equipped:
+          type: array
+          items:
+            type: string
+        active:
+          type: boolean
+
+    LocationBody:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+      required: [lat, lng]
+
+    AmbulanceStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [available, dispatched, busy, offline]
+      required: [status]
+
+    # ── Hospital ──
+    HospitalProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        phone:
+          type: string
+        emergencyPhone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        website:
+          type: string
+          nullable: true
+        specialties:
+          type: array
+          items:
+            type: string
+          nullable: true
+        totalBeds:
+          type: integer
+          nullable: true
+        availableBeds:
+          type: integer
+          nullable: true
+        hasEmergency:
+          type: boolean
+        hasICU:
+          type: boolean
+        hasBloodBank:
+          type: boolean
+        type:
+          type: string
+        rating:
+          type: number
+          nullable: true
+        distanceKm:
+          type: number
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, name, address, city, state, country, lat, lng, phone, hasEmergency, hasICU, hasBloodBank, type, createdAt]
+
+    HospitalListResponse:
+      type: object
+      properties:
+        hospitals:
+          type: array
+          items:
+            $ref: "#/components/schemas/HospitalProfile"
+        total:
+          type: integer
+      required: [hospitals, total]
+
+    CreateHospitalBody:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        phone:
+          type: string
+        emergencyPhone:
+          type: string
+        email:
+          type: string
+        website:
+          type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        totalBeds:
+          type: integer
+        hasEmergency:
+          type: boolean
+        hasICU:
+          type: boolean
+        hasBloodBank:
+          type: boolean
+        type:
+          type: string
+      required: [name, address, city, state, lat, lng, phone]
+
+    # ── Appointment ──
+    AppointmentDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        doctorId:
+          type: integer
+        scheduledAt:
+          type: string
+        durationMinutes:
+          type: integer
+        type:
+          type: string
+        status:
+          type: string
+        reason:
+          type: string
+          nullable: true
+        symptoms:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        doctorNotes:
+          type: string
+          nullable: true
+        fee:
+          type: number
+          nullable: true
+        meetLink:
+          type: string
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        doctor:
+          $ref: "#/components/schemas/DoctorProfile"
+        patient:
+          $ref: "#/components/schemas/PatientProfile"
+        createdAt:
+          type: string
+      required: [id, patientId, doctorId, scheduledAt, durationMinutes, type, status, createdAt]
+
+    AppointmentListResponse:
+      type: object
+      properties:
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppointmentDetail"
+        total:
+          type: integer
+      required: [appointments, total]
+
+    CreateAppointmentBody:
+      type: object
+      properties:
+        doctorId:
+          type: integer
+        scheduledAt:
+          type: string
+        durationMinutes:
+          type: integer
+        type:
+          type: string
+          enum: [in_person, online]
+        reason:
+          type: string
+        symptoms:
+          type: string
+      required: [doctorId, scheduledAt]
+
+    UpdateAppointmentBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled, completed, no_show]
+        notes:
+          type: string
+        doctorNotes:
+          type: string
+        meetLink:
+          type: string
+        cancelReason:
+          type: string
+        fee:
+          type: number
+
+    # ── Symptoms ──
+    SymptomAnalysisBody:
+      type: object
+      properties:
+        symptoms:
+          type: string
+        language:
+          type: string
+          default: en
+      required: [symptoms]
+
+    SymptomAnalysisResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        severity:
+          type: string
+          enum: [low, moderate, high, critical]
+        immediateSteps:
+          type: array
+          items:
+            type: string
+        recommendedSpecializations:
+          type: array
+          items:
+            type: string
+        aiSummary:
+          type: string
+        warningFlags:
+          type: array
+          items:
+            type: string
+        translatedSymptoms:
+          type: string
+          nullable: true
+        suggestedDoctors:
+          type: array
+          items:
+            $ref: "#/components/schemas/DoctorProfile"
+      required: [id, severity, immediateSteps, recommendedSpecializations, aiSummary, warningFlags, suggestedDoctors]
+
+    SymptomCheck:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        symptomsText:
+          type: string
+        inputLanguage:
+          type: string
+        translatedSymptoms:
+          type: string
+          nullable: true
+        immediateSteps:
+          type: array
+          items:
+            type: string
+          nullable: true
+        recommendedSpecializations:
+          type: array
+          items:
+            type: string
+          nullable: true
+        severity:
+          type: string
+        aiSummary:
+          type: string
+          nullable: true
+        warningFlags:
+          type: array
+          items:
+            type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, userId, symptomsText, inputLanguage, severity, createdAt]
+
+    SymptomHistoryResponse:
+      type: object
+      properties:
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/SymptomCheck"
+        total:
+          type: integer
+      required: [checks, total]
+
+    # ── Prescription ──
+    Medication:
+      type: object
+      properties:
+        name:
+          type: string
+        dosage:
+          type: string
+        frequency:
+          type: string
+        duration:
+          type: string
+        instructions:
+          type: string
+          nullable: true
+      required: [name, dosage, frequency, duration]
+
+    PrescriptionDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        doctorId:
+          type: integer
+        patientId:
+          type: integer
+        appointmentId:
+          type: integer
+          nullable: true
+        diagnosis:
+          type: string
+        medications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medication"
+        instructions:
+          type: string
+          nullable: true
+        advice:
+          type: string
+          nullable: true
+        tests:
+          type: array
+          items:
+            type: string
+          nullable: true
+        validUntil:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        doctor:
+          $ref: "#/components/schemas/DoctorProfile"
+        patient:
+          $ref: "#/components/schemas/PatientProfile"
+        createdAt:
+          type: string
+      required: [id, doctorId, patientId, diagnosis, medications, isActive, createdAt]
+
+    PrescriptionListResponse:
+      type: object
+      properties:
+        prescriptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrescriptionDetail"
+        total:
+          type: integer
+      required: [prescriptions, total]
+
+    CreatePrescriptionBody:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        appointmentId:
+          type: integer
+        diagnosis:
+          type: string
+        medications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medication"
+        instructions:
+          type: string
+        advice:
+          type: string
+        tests:
+          type: array
+          items:
+            type: string
+        validUntil:
+          type: string
+      required: [patientId, diagnosis, medications]
+
+    # ── Medical Reports ──
+    ReportDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        uploadedBy:
+          type: integer
+        title:
+          type: string
+        reportType:
+          type: string
+        description:
+          type: string
+          nullable: true
+        fileUrl:
+          type: string
+          nullable: true
+        fileName:
+          type: string
+          nullable: true
+        reportDate:
+          type: string
+          nullable: true
+        labName:
+          type: string
+          nullable: true
+        doctorName:
+          type: string
+          nullable: true
+        aiAnalysis:
+          type: string
+          nullable: true
+        aiSummary:
+          type: string
+          nullable: true
+        keyFindings:
+          type: array
+          items:
+            type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, patientId, uploadedBy, title, reportType, createdAt]
+
+    ReportListResponse:
+      type: object
+      properties:
+        reports:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportDetail"
+        total:
+          type: integer
+      required: [reports, total]
+
+    CreateReportBody:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        title:
+          type: string
+        reportType:
+          type: string
+          enum: [lab, imaging, prescription, discharge, other]
+        description:
+          type: string
+        fileUrl:
+          type: string
+        fileName:
+          type: string
+        fileMimeType:
+          type: string
+        reportDate:
+          type: string
+        labName:
+          type: string
+        doctorName:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required: [patientId, title, reportType]
+
+    ReportAnalysisResponse:
+      type: object
+      properties:
+        reportId:
+          type: integer
+        aiAnalysis:
+          type: string
+        aiSummary:
+          type: string
+        keyFindings:
+          type: array
+          items:
+            type: string
+      required: [reportId, aiAnalysis, aiSummary, keyFindings]
+
+    # ── Emergency ──
+    EmergencyDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        ambulanceId:
+          type: integer
+          nullable: true
+        patientLat:
+          type: number
+        patientLng:
+          type: number
+        patientAddress:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+        ambulanceLat:
+          type: number
+          nullable: true
+        ambulanceLng:
+          type: number
+          nullable: true
+        estimatedArrivalMinutes:
+          type: integer
+          nullable: true
+        dispatchedAt:
+          type: string
+          nullable: true
+        arrivedAt:
+          type: string
+          nullable: true
+        resolvedAt:
+          type: string
+          nullable: true
+        ambulance:
+          $ref: "#/components/schemas/AmbulanceProfile"
+          nullable: true
+        nearestHospitals:
+          type: array
+          items:
+            $ref: "#/components/schemas/HospitalProfile"
+        createdAt:
+          type: string
+      required: [id, patientId, patientLat, patientLng, status, nearestHospitals, createdAt]
+
+    EmergencyListResponse:
+      type: object
+      properties:
+        emergencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmergencyDetail"
+        total:
+          type: integer
+      required: [emergencies, total]
+
+    TriggerEmergencyBody:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        address:
+          type: string
+        description:
+          type: string
+      required: [lat, lng]
+
+    UpdateEmergencyStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [dispatched, en_route, arrived, resolved, cancelled]
+        ambulanceLat:
+          type: number
+        ambulanceLng:
+          type: number
+        estimatedArrivalMinutes:
+          type: integer
+        notes:
+          type: string
+      required: [status]
+
+    # ── Blood Network ──
+    BloodRequestDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        requesterId:
+          type: integer
+        patientName:
+          type: string
+        bloodGroup:
+          type: string
+        unitsRequired:
+          type: integer
+        urgency:
+          type: string
+        hospitalName:
+          type: string
+        hospitalCity:
+          type: string
+        contactPhone:
+          type: string
+        status:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        requiredBy:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, requesterId, patientName, bloodGroup, unitsRequired, urgency, hospitalName, hospitalCity, contactPhone, status, createdAt]
+
+    BloodRequestListResponse:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/BloodRequestDetail"
+        total:
+          type: integer
+      required: [requests, total]
+
+    CreateBloodRequestBody:
+      type: object
+      properties:
+        patientName:
+          type: string
+        bloodGroup:
+          type: string
+        unitsRequired:
+          type: integer
+        urgency:
+          type: string
+          enum: [critical, urgent, moderate, low]
+        hospitalName:
+          type: string
+        hospitalCity:
+          type: string
+        contactPhone:
+          type: string
+        notes:
+          type: string
+        requiredBy:
+          type: string
+      required: [patientName, bloodGroup, hospitalName, hospitalCity, contactPhone]
+
+    UpdateBloodRequestBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [open, fulfilled, cancelled]
+
+    BloodDonorDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        bloodGroup:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        lastDonated:
+          type: string
+          nullable: true
+        available:
+          type: boolean
+        totalDonations:
+          type: integer
+        user:
+          $ref: "#/components/schemas/UserProfile"
+        createdAt:
+          type: string
+      required: [id, userId, bloodGroup, city, state, available, totalDonations, createdAt]
+
+    BloodDonorListResponse:
+      type: object
+      properties:
+        donors:
+          type: array
+          items:
+            $ref: "#/components/schemas/BloodDonorDetail"
+        total:
+          type: integer
+      required: [donors, total]
+
+    RegisterDonorBody:
+      type: object
+      properties:
+        bloodGroup:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        lastDonated:
+          type: string
+        available:
+          type: boolean
+      required: [bloodGroup, city, state]
+
+    # ── Follow-Up Care ──
+    FollowUpDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        doctorId:
+          type: integer
+        patientId:
+          type: integer
+        appointmentId:
+          type: integer
+          nullable: true
+        followUpDate:
+          type: string
+        reason:
+          type: string
+        instructions:
+          type: string
+          nullable: true
+        medicationChanges:
+          type: string
+          nullable: true
+        testsRequired:
+          type: array
+          items:
+            type: string
+          nullable: true
+        completed:
+          type: boolean
+        completedAt:
+          type: string
+          nullable: true
+        patientNotes:
+          type: string
+          nullable: true
+        doctorNotes:
+          type: string
+          nullable: true
+        doctor:
+          $ref: "#/components/schemas/DoctorProfile"
+        patient:
+          $ref: "#/components/schemas/PatientProfile"
+        createdAt:
+          type: string
+      required: [id, doctorId, patientId, followUpDate, reason, completed, createdAt]
+
+    FollowUpListResponse:
+      type: object
+      properties:
+        followUps:
+          type: array
+          items:
+            $ref: "#/components/schemas/FollowUpDetail"
+        total:
+          type: integer
+      required: [followUps, total]
+
+    CreateFollowUpBody:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        appointmentId:
+          type: integer
+        followUpDate:
+          type: string
+        reason:
+          type: string
+        instructions:
+          type: string
+        medicationChanges:
+          type: string
+        testsRequired:
+          type: array
+          items:
+            type: string
+      required: [patientId, followUpDate, reason]
+
+    UpdateFollowUpBody:
+      type: object
+      properties:
+        completed:
+          type: boolean
+        patientNotes:
+          type: string
+        doctorNotes:
+          type: string
+        instructions:
+          type: string
+
+    # ── AI Features ──
+    TranslateBody:
+      type: object
+      properties:
+        text:
+          type: string
+        targetLanguage:
+          type: string
+        sourceLanguage:
+          type: string
+      required: [text, targetLanguage]
+
+    TranslateResponse:
+      type: object
+      properties:
+        translatedText:
+          type: string
+        detectedLanguage:
+          type: string
+          nullable: true
+        targetLanguage:
+          type: string
+      required: [translatedText, targetLanguage]
+
+    SpeechToTextBody:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+        mimeType:
+          type: string
+        language:
+          type: string
+      required: [audioBase64, mimeType]
+
+    SpeechToTextResponse:
+      type: object
+      properties:
+        transcript:
+          type: string
+        detectedLanguage:
+          type: string
+          nullable: true
+        confidence:
+          type: number
+          nullable: true
+      required: [transcript]
